@@ -32,9 +32,6 @@ export type BuildOxlintConfigOptions = {
     /** Also convert the rules oxlint keeps in its nursery category. False by default. */
     withNursery?: boolean;
 
-    /** ESLint rule IDs from `alwaysHostedRuleIDs` that run with oxlint's own version instead of the hosted copy. */
-    nativeRules?: string[];
-
     /** Added after the presets' patterns. */
     ignorePatterns?: OxlintConfig['ignorePatterns'];
 

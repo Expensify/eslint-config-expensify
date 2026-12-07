@@ -14,23 +14,17 @@ import {SKIP_WHEN_REACT_IN_CHECKOUT, buildConfigInProject, lintProject} from './
 
 /**
  * @param {import('oxlint').OxlintConfig} config
- * @param {string} name a rule name as written in the config, like `hosted/exhaustive-deps`
+ * @param {string} name a rule name as written in the config, like `hosted/prefer-default-export`
  * @returns {boolean} whether the root or any override sets the rule
  */
 const hasRule = (config, name) => ruleMapsOf(config).some(rules => name in rules);
 
-test('nativeRules runs an always-hosted rule with oxlint\'s version, and rejects other IDs', async () => {
-    const presets = ['react'];
-    const optionsOf = (config, name) => ruleMapsOf(config).map(rules => rules[name]).find(Boolean);
+test('react-hooks/exhaustive-deps runs with oxlint\'s version and the preset\'s setting', async () => {
+    const config = await buildConfigInProject({presets: ['react']});
+    const entry = ruleMapsOf(config).map(rules => rules['react/exhaustive-deps']).find(Boolean);
 
-    const hosted = await buildConfigInProject({presets});
-    const native = await buildConfigInProject({presets, nativeRules: ['react-hooks/exhaustive-deps']});
-
-    assert.ok(hasRule(hosted, 'hosted/exhaustive-deps') && !hasRule(hosted, 'react/exhaustive-deps'));
-    assert.ok(hasRule(native, 'react/exhaustive-deps') && !hasRule(native, 'hosted/exhaustive-deps'));
-    assert.deepEqual(optionsOf(native, 'react/exhaustive-deps'), optionsOf(hosted, 'hosted/exhaustive-deps'));
-
-    await assert.rejects(buildConfigInProject({presets, nativeRules: ['no-console']}), /nativeRules has no-console/);
+    assert.ok(!hasRule(config, 'hosted/exhaustive-deps'));
+    assert.deepEqual([entry].flat(), await getPresetRuleEntry('react', 'react-hooks/exhaustive-deps'));
 });
 
 /**
@@ -49,21 +43,19 @@ test('an override is refused when oxlint would load its rule name and it would d
     });
     const rename = {transformRule: renameCompilerRules};
     const renameTypeScript = {transformRule: ruleID => (ruleID === '@typescript-eslint/no-explicit-any' ? ['rc/no-explicit-any', 'error'] : undefined)};
-    const nativeRules = ['react-hooks/exhaustive-deps'];
 
     // A rule that runs as core/ or hosted/, named as ESLint does, or with another prefix oxlint accepts
     await assert.rejects(build('dot-notation'), /runs as "core\/dot-notation"/);
     await assert.rejects(build('eslint/no-undef'), /runs as "core\/no-undef"/);
-    await assert.rejects(build('react/exhaustive-deps'), /runs as "hosted\/exhaustive-deps"/);
+    await assert.rejects(build('react/jsx-no-constructed-context-values'), /runs as "hosted\/jsx-no-constructed-context-values"/);
     await assert.rejects(build('import-x/prefer-default-export'), /runs as "hosted\/prefer-default-export"/);
 
     await assert.rejects(build('react-hooks/set-state-in-effect', rename), /runs as "rc\/set-state-in-effect"/);
     await assert.rejects(build('typescript/no-explicit-any', renameTypeScript), /runs as "rc\/no-explicit-any"/);
-    await assert.rejects(build('hosted/exhaustive-deps', {nativeRules}), /runs as "react\/exhaustive-deps"/);
 
     // The names the rules run under are not refused
-    await build('hosted/exhaustive-deps');
-    await build('react/exhaustive-deps', {nativeRules});
+    await build('hosted/jsx-no-constructed-context-values');
+    await build('react/exhaustive-deps');
     await build('rc/set-state-in-effect', rename);
 });
 
@@ -149,6 +141,9 @@ test('a mistyped option or an unknown preset is rejected', async () => {
 
     // reactVersion is gone, so the React version can only come from the installed react
     await assert.rejects(buildOxlintConfig({presets: ['react'], reactVersion: '19.0.0'}), /does not know the option reactVersion/);
+
+    // nativeRules is gone, since react-hooks/exhaustive-deps, the rule repos listed in it, runs with oxlint's version
+    await assert.rejects(buildOxlintConfig({presets: ['react'], nativeRules: ['react-hooks/exhaustive-deps']}), /does not know the option nativeRules/);
     await assert.rejects(buildOxlintConfig({presets: ['reakt']}), /Unknown preset "reakt"/);
 });
 
@@ -163,7 +158,6 @@ test('a plugin is loaded only when a rule that is on uses it', async () => {
 test('toEslintRuleID maps oxlint names back to ESLint rule IDs', () => {
     assert.equal(toEslintRuleID('typescript(no-explicit-any)'), '@typescript-eslint/no-explicit-any');
     assert.equal(toEslintRuleID('hosted(prefer-default-export)'), 'import/prefer-default-export');
-    assert.equal(toEslintRuleID('hosted(exhaustive-deps)'), 'react-hooks/exhaustive-deps');
     assert.equal(toEslintRuleID('core(dot-notation)'), 'dot-notation');
     assert.equal(toEslintRuleID('jsx_a11y(alt-text)'), 'jsx-a11y/alt-text');
     assert.equal(toEslintRuleID('react(rules-of-hooks)'), 'react-hooks/rules-of-hooks');

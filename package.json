@@ -98,16 +98,16 @@
   },
   "homepage": "https://github.com/Expensify/eslint-config-expensify#readme",
   "devDependencies": {
-    "@oxlint/migrate": "1.92.0",
+    "@oxlint/migrate": "1.95.0",
     "@typescript-eslint/rule-tester": "^8.44.1",
     "jest": "^29.7.0",
-    "oxlint": "1.92.0",
-    "oxlint-tsgolint": "7.0.2005"
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009"
   },
   "peerDependencies": {
-    "@oxlint/migrate": ">=1.90.0 <2",
-    "oxlint": ">=1.90.0 <2",
-    "oxlint-tsgolint": ">=7.0.2005 <8"
+    "@oxlint/migrate": ">=1.95.0 <2",
+    "oxlint": ">=1.95.0 <2",
+    "oxlint-tsgolint": ">=7.0.2009 <8"
   },
   "peerDependenciesMeta": {
     "oxlint": {

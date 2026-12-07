@@ -12,9 +12,10 @@ test('the config of all the exported presets loads in oxlint', async () => {
     assert.ok(status === 0 || status === 1, `oxlint exited with ${status}: ${stderr}`);
 });
 
-test('eslint-disable comments with ESLint rule IDs silence hosted and core rules', async () => {
+test('eslint-disable comments with ESLint rule IDs silence hosted, core and native rules', async () => {
     const code = comment => `import {useEffect} from 'react';
 const value = {};
+${comment('import/prefer-default-export')}
 export function f() {
     ${comment('react-hooks/exhaustive-deps')}
     useEffect(() => { console.log(value.a); }, [value.b]);
@@ -29,11 +30,33 @@ export function f() {
     });
     const codesIn = name => diagnostics.filter(diagnostic => diagnostic.filename.endsWith(name)).map(diagnostic => diagnostic.code);
 
-    // The file without comments reports both rules, so the test can fail
+    // The file without comments reports all three rules, so the test can fail
     assert.ok(diagnostics.length > 0, `oxlint did not load the config: ${stderr}`);
-    assert.ok(codesIn('loud.js').includes('hosted(exhaustive-deps)'), codesIn('loud.js').join(', '));
+    assert.ok(codesIn('loud.js').includes('hosted(prefer-default-export)'), codesIn('loud.js').join(', '));
+    assert.ok(codesIn('loud.js').includes('react-hooks(exhaustive-deps)'), codesIn('loud.js').join(', '));
     assert.ok(codesIn('loud.js').includes('core(dot-notation)'), codesIn('loud.js').join(', '));
-    assert.deepEqual(codesIn('silenced.js').filter(silencedCode => /exhaustive-deps|dot-notation/.test(silencedCode)), []);
+    assert.deepEqual(codesIn('silenced.js').filter(silencedCode => /prefer-default-export|exhaustive-deps|dot-notation/.test(silencedCode)), []);
+});
+
+test('an eslint-disable comment for react-hooks/exhaustive-deps does not hide React Compiler errors in its component', async () => {
+    // https://github.com/oxc-project/oxc/issues/26277, fixed in oxlint 1.95.0. B's comment names a rule B does not break.
+    const code = `export function A() {
+    const a = Date.now();
+    return <div>{a}</div>;
+}
+
+export function B() {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const filler = 0;
+    const b = Math.random() + filler;
+    return <div>{b}</div>;
+}
+`;
+    const config = await buildConfigInProject({presets: ['browser', 'react']});
+    const {diagnostics, stderr} = await lintProject(config, {'components.jsx': code});
+
+    assert.ok(diagnostics.length > 0, `oxlint did not load the config: ${stderr}`);
+    assert.deepEqual(diagnostics.filter(diagnostic => diagnostic.code === 'react(purity)').map(diagnostic => diagnostic.line).sort(), [2, 9]);
 });
 
 test('a repo override can turn off a typescript/ rule, or a React Compiler rule by its react-hooks/ name, for its file only', async () => {

@@ -20,11 +20,6 @@ const ALWAYS_HOSTED = new Set([
 
     // oxlint's version reports on the JSX provider instead of the value.
     'react/jsx-no-constructed-context-values',
-
-    // With the native version, an `eslint-disable` comment also hides every React Compiler error in that component
-    // (https://github.com/oxc-project/oxc/issues/26277). The hosted copy does not, and a repo can filter its useCallback
-    // and useMemo reports by ESLint's message text. A repo can still pick the native version with `nativeRules`.
-    'react-hooks/exhaustive-deps',
 ]);
 
 // Rules in oxlint's nursery category that run as oxlint's own version even without `withNursery`. The native import/export
