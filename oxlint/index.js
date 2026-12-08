@@ -135,7 +135,11 @@ async function buildOxlintConfig({
     const version = usesReact ? getReactVersion() : undefined;
     return {
         ...config,
-        rules: withoutUnused(config.rules),
+        plugins: [...new Set([...config.plugins, 'oxc'])],
+        rules: {
+            'oxc/no-accumulating-spread': 'error',
+            ...withoutUnused(config.rules),
+        },
 
         jsPlugins: [
             ...(isUsed('rulesdir/') ? [{name: 'rulesdir', specifier: plugins.rulesdir ?? OWN_PLUGIN_SPECIFIERS.rulesdir}] : []),
