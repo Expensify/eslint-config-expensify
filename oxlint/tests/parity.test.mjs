@@ -13,6 +13,8 @@ import {
 
 const STAND_IN_SOURCES = Object.fromEntries(Object.entries(STAND_INS).map(([ruleID, standIn]) => [standIn, ruleID]));
 
+const OXLINT_ONLY_RULES = new Set(['oxc/no-accumulating-spread']);
+
 // Most exceptions to parity are listed in oxlint/tables.js. The two rules below are changed by convert.js without a table.
 // The preset sets maxDepth to the string "∞" and oxlint takes only a number, so convert.js leaves it out.
 const NO_CYCLE = 'import/no-cycle';
@@ -97,7 +99,10 @@ function compareRules(eslintRules, oxlintRules) {
             const report = () => failures.push(`${file} ${ruleID}\n    ESLint: ${show(eslintFound)}\n    oxlint: ${show(oxlintFound)}`);
             const isDropped = ruleID in DROPPED_RULES || ruleID in DROPPED_WITHOUT_NURSERY;
             if (!eslintFound || !oxlintFound) {
-                // ESLint runs it and oxlint does not: fine for a dropped rule. oxlint runs it and ESLint does not: never.
+                // A native-only rule has no ESLint entry to compare.
+                if (!eslintFound && OXLINT_ONLY_RULES.has(ruleID)) {
+                    continue;
+                }
                 if (!isDropped || oxlintFound) {
                     report();
                 }

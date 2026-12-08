@@ -145,10 +145,16 @@ async function buildOxlintConfig({
     const withoutUnused = rules => rules && Object.fromEntries(Object.entries(rules).filter(([rule]) => !unusedPrefixes.some(prefix => rule.startsWith(prefix))));
     const usesReact = presets.some(entry => getPresetName(entry) === 'react');
 
+    // Browser and Node share the base config. This rule has no ESLint equivalent.
+    const usesBase = presets.some(entry => ['browser', 'node'].includes(getPresetName(entry)));
     const version = usesReact ? getReactVersion() : undefined;
     return {
         ...config,
-        rules: withoutUnused(config.rules),
+        plugins: usesBase ? [...config.plugins, 'oxc'] : config.plugins,
+        rules: {
+            ...(usesBase ? {'oxc/no-accumulating-spread': 'error'} : {}),
+            ...withoutUnused(config.rules),
+        },
 
         jsPlugins: [
             ...(isUsed('rulesdir/') ? [{name: 'rulesdir', specifier: plugins.rulesdir ?? OWN_PLUGIN_SPECIFIERS.rulesdir}] : []),
