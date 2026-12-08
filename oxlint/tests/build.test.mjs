@@ -19,6 +19,39 @@ import {SKIP_WHEN_REACT_IN_CHECKOUT, buildConfigInProject, lintProject} from './
  */
 const hasRule = (config, name) => ruleMapsOf(config).some(rules => name in rules);
 
+test('both base presets report the performance rules using native oxlint diagnostics', async () => {
+    const code = `
+export const grow = [1, 2].reduce((acc, value) => [...acc, value], []);
+export const flatten = [1, 2].map(value => [value]).flat();
+export const exists = [1, 2].filter(value => value > 1).length > 0;
+export const spread = [...[1, 2]];
+`;
+    const expected = [
+        'oxc(no-accumulating-spread)',
+        'unicorn(no-useless-spread)',
+        'unicorn(prefer-array-flat-map)',
+        'unicorn(prefer-array-some)',
+    ];
+
+    for (const preset of ['browser', 'node']) {
+        const config = await buildOxlintConfig({presets: [preset]});
+        const result = await lintProject(config, {'input.js': code});
+        assert.ok(result.loaded, result.stderr);
+        assert.equal(result.status, 1);
+        assert.deepEqual(result.diagnostics.map(({code: rule}) => rule).sort(), expected);
+    }
+});
+
+test('the native accumulating-spread rule runs without a base preset', async () => {
+    const config = await buildOxlintConfig({presets: ['prettier']});
+    const code = 'export const grow = [1, 2].reduce((acc, value) => [...acc, value], []);\n';
+    const result = await lintProject(config, {'input.js': code});
+
+    assert.ok(result.loaded, result.stderr);
+    assert.equal(result.status, 1);
+    assert.deepEqual(result.diagnostics.map(diagnostic => diagnostic.code), ['oxc(no-accumulating-spread)']);
+});
+
 test('nativeRules runs an always-hosted rule with oxlint\'s version, and rejects other IDs', async () => {
     const presets = ['react'];
     const optionsOf = (config, name) => ruleMapsOf(config).map(rules => rules[name]).find(Boolean);
