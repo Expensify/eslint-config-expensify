@@ -175,7 +175,6 @@ test('a mistyped option or an unknown preset is rejected', async () => {
     // reactVersion is gone, so the React version can only come from the installed react
     await assert.rejects(buildOxlintConfig({presets: ['react'], reactVersion: '19.0.0'}), /does not know the option reactVersion/);
 
-    // nativeRules is gone, since react-hooks/exhaustive-deps, the rule repos listed in it, runs with oxlint's version
     await assert.rejects(buildOxlintConfig({presets: ['react'], nativeRules: ['react-hooks/exhaustive-deps']}), /does not know the option nativeRules/);
     await assert.rejects(buildOxlintConfig({presets: ['reakt']}), /Unknown preset "reakt"/);
 });
