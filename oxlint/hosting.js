@@ -26,13 +26,6 @@ function resolvePackage(request) {
 }
 
 /**
- * oxlint runs eslint-plugin-react-hooks rules in its `react` plugin, so `react-hooks/exhaustive-deps` is `react/exhaustive-deps` there.
- * @param {string} ruleID an ESLint rule ID
- * @returns {string} the ID oxlint's own version of the rule has
- */
-const toOxlintReactHooksID = ruleID => ruleID.replace(/^react-hooks\//, 'react/');
-
-/**
  * @param {string} ruleID a rule ID as oxlint writes it, with ESLint's plugin prefix
  * @returns {string[]} the ESLint rule IDs it can stand for: `react/<name>` is also `react-hooks/<name>`
  */
@@ -125,5 +118,5 @@ function hostRule(ruleID, pluginRules) {
 }
 
 export {
-    definePlugin, getPluginRules, hostRule, resolvePackage, splitRuleID, toOxlintReactHooksID, withReactHooksID,
+    definePlugin, getPluginRules, hostRule, resolvePackage, splitRuleID, withReactHooksID,
 };
