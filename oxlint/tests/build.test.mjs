@@ -42,6 +42,16 @@ export const spread = [...[1, 2]];
     }
 });
 
+test('the native accumulating-spread rule runs without a base preset', async () => {
+    const config = await buildOxlintConfig({presets: ['prettier']});
+    const code = 'export const grow = [1, 2].reduce((acc, value) => [...acc, value], []);\n';
+    const result = await lintProject(config, {'input.js': code});
+
+    assert.ok(result.loaded, result.stderr);
+    assert.equal(result.status, 1);
+    assert.deepEqual(result.diagnostics.map(diagnostic => diagnostic.code), ['oxc(no-accumulating-spread)']);
+});
+
 test('nativeRules runs an always-hosted rule with oxlint\'s version, and rejects other IDs', async () => {
     const presets = ['react'];
     const optionsOf = (config, name) => ruleMapsOf(config).map(rules => rules[name]).find(Boolean);
