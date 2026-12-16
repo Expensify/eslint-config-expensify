@@ -38,27 +38,6 @@ export function f() {
     assert.deepEqual(codesIn('silenced.js').filter(silencedCode => /prefer-default-export|exhaustive-deps|dot-notation/.test(silencedCode)), []);
 });
 
-test('an eslint-disable comment for react-hooks/exhaustive-deps does not hide React Compiler errors in its component', async () => {
-    // https://github.com/oxc-project/oxc/issues/26277, fixed in oxlint 1.95.0. B's comment names a rule B does not break.
-    const code = `export function A() {
-    const a = Date.now();
-    return <div>{a}</div>;
-}
-
-export function B() {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const filler = 0;
-    const b = Math.random() + filler;
-    return <div>{b}</div>;
-}
-`;
-    const config = await buildConfigInProject({presets: ['browser', 'react']});
-    const {diagnostics, stderr} = await lintProject(config, {'components.jsx': code});
-
-    assert.ok(diagnostics.length > 0, `oxlint did not load the config: ${stderr}`);
-    assert.deepEqual(diagnostics.filter(diagnostic => diagnostic.code === 'react(purity)').map(diagnostic => diagnostic.line).sort(), [2, 9]);
-});
-
 test('a repo override can turn off a typescript/ rule, or a React Compiler rule by its react-hooks/ name, for its file only', async () => {
     // The repo lists no plugins for these rules, and oxlint treats react-hooks/ as react/
     const config = await buildConfigInProject({

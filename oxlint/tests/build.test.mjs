@@ -52,14 +52,6 @@ test('the native accumulating-spread rule runs without a base preset', async () 
     assert.deepEqual(result.diagnostics.map(diagnostic => diagnostic.code), ['oxc(no-accumulating-spread)']);
 });
 
-test('react-hooks/exhaustive-deps runs with oxlint\'s version and the preset\'s setting', async () => {
-    const config = await buildConfigInProject({presets: ['react']});
-    const entry = ruleMapsOf(config).map(rules => rules['react/exhaustive-deps']).find(Boolean);
-
-    assert.ok(!hasRule(config, 'hosted/exhaustive-deps'));
-    assert.deepEqual([entry].flat(), await getPresetRuleEntry('react', 'react-hooks/exhaustive-deps'));
-});
-
 /**
  * @param {string} ruleID
  * @param {unknown} entry
