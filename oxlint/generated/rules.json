@@ -92,7 +92,6 @@
     "jsdoc/check-param-names",
     "jsdoc/check-types",
     "jsdoc/no-types",
-    "react-hooks/exhaustive-deps",
     "react/default-props-match-prop-types",
     "react/forbid-foreign-prop-types",
     "react/forbid-prop-types",

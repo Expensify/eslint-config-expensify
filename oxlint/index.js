@@ -7,9 +7,9 @@
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 
-import {splitRuleID, toOxlintReactHooksID, withReactHooksID} from './hosting.js';
+import {splitRuleID, withReactHooksID} from './hosting.js';
 import {isOff, mergeRuleEntries, ruleMapsOf} from './rule-entry.js';
-import {ALWAYS_HOSTED, ESLINT_PREFIX_OF} from './tables.js';
+import {ESLINT_PREFIX_OF} from './tables.js';
 
 export * from './utils.js';
 
@@ -23,7 +23,7 @@ const OWN_PLUGIN_SPECIFIERS = {
 };
 
 const OPTION_NAMES = new Set([
-    'presets', 'plugins', 'transformRule', 'withNursery', 'nativeRules', 'ignorePatterns', 'env', 'globals', 'settings', 'jsPlugins', 'overrides',
+    'presets', 'plugins', 'transformRule', 'withNursery', 'ignorePatterns', 'env', 'globals', 'settings', 'jsPlugins', 'overrides',
 ]);
 
 /**
@@ -68,19 +68,12 @@ function getESLintIDs(rule) {
 
 /**
  * Throws when an override names a rule by a name that oxlint loads without complaint but under which the rule does not run, so
- * the override would do nothing:
- * - The ESLint ID of a rule that runs as `core/`, `hosted/` or under the name `transformRule` gave it.
- * - A `hosted/` name of a rule that runs with oxlint's version (`nativeRules`).
+ * the override would do nothing: the ESLint ID of a rule that runs as `core/`, `hosted/` or under the name `transformRule` gave it.
  * Any other wrong name, like a `hosted/` rule that does not exist, is left to oxlint, which refuses to load the config.
  * @param {string} rule
- * @param {{nativeRules: string[], replayedRuleIDs: Map<string, string>, renamedRuleIDs: Map<string, string>}} context
+ * @param {{replayedRuleIDs: Map<string, string>, renamedRuleIDs: Map<string, string>}} context
  */
-function checkRuleName(rule, {nativeRules, replayedRuleIDs, renamedRuleIDs}) {
-    const {prefix, name} = splitRuleID(rule);
-    const nativeID = prefix === 'hosted' ? nativeRules.find(ruleID => splitRuleID(ruleID).name === name) : undefined;
-    if (nativeID) {
-        throw new Error(`The config sets "${rule}", but ${nativeID} is in nativeRules and runs as "${toOxlintReactHooksID(nativeID)}". Use that name instead.`);
-    }
+function checkRuleName(rule, {replayedRuleIDs, renamedRuleIDs}) {
     const runningName = getESLintIDs(rule).map(id => replayedRuleIDs.get(id) ?? renamedRuleIDs.get(id)).find(Boolean);
     if (runningName && runningName !== rule) {
         throw new Error(`The config sets "${rule}", but this rule runs as "${runningName}". Use that name instead.`);
@@ -94,7 +87,6 @@ function checkRuleName(rule, {nativeRules, replayedRuleIDs, renamedRuleIDs}) {
  * @param {PresetEntry[]} options.presets the presets to convert, in order, or `{preset, files}` to run one on `files` only
  * @param {{hosted?: string, rulesdir?: string}} [options.plugins] plugin files that replace this package's `hosted` and `rulesdir` plugins
  * @param {TransformRule} [options.transformRule] renames or drops a preset rule before it is converted
- * @param {string[]} [options.nativeRules] ESLint rule IDs from `alwaysHostedRuleIDs` that run with oxlint's own version
  * @param {boolean} [options.withNursery] also convert rules oxlint keeps in its nursery category
  * @param {RepoConfig['ignorePatterns']} [options.ignorePatterns] added after the presets' patterns
  * @param {RepoConfig['env']} [options.env] merged over the presets' env
@@ -109,7 +101,6 @@ async function buildOxlintConfig({
     plugins = {},
     transformRule,
     withNursery = false,
-    nativeRules = [],
     ignorePatterns = [],
     env = {},
     globals = {},
@@ -124,16 +115,12 @@ async function buildOxlintConfig({
     if (!Array.isArray(presets) || !presets.length) {
         throw new Error('buildOxlintConfig needs a non-empty `presets` list.');
     }
-    const unknownRules = nativeRules.filter(ruleID => !ALWAYS_HOSTED.has(ruleID));
-    if (unknownRules.length) {
-        throw new Error(`nativeRules has ${unknownRules.join(', ')}, but only rules hosted by default can be listed. Choose from: ${[...ALWAYS_HOSTED].join(', ')}.`);
-    }
 
     const [{convertPresets, mergeSettings}, {getPresetName, loadPresetBlocks}] = await loadConversion();
-    const {config, replayedRuleIDs, renamedRuleIDs} = await convertPresets(await loadPresetBlocks(presets), {transformRule, withNursery, nativeRules});
+    const {config, replayedRuleIDs, renamedRuleIDs} = await convertPresets(await loadPresetBlocks(presets), {transformRule, withNursery});
     for (const override of overrides) {
         for (const rule of Object.keys(override.rules ?? {})) {
-            checkRuleName(rule, {nativeRules, replayedRuleIDs, renamedRuleIDs});
+            checkRuleName(rule, {replayedRuleIDs, renamedRuleIDs});
         }
     }
 

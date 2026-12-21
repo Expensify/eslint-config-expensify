@@ -279,15 +279,14 @@ function replaySkippedRules(blocks, replayedRuleIDs) {
  * Renames and fixes the rules of one block @oxlint/migrate produced, so oxlint accepts them and they behave as in ESLint.
  * @param {Record<string, unknown>} rules
  * @param {boolean} isTypeScriptBlock whether the block applies to TypeScript files
- * @param {Set<string>} alwaysHosted the ESLint rule IDs that run as `hosted/` and so are skipped here
  * @returns {Record<string, unknown>}
  */
-function translateRules(rules, isTypeScriptBlock, alwaysHosted) {
+function translateRules(rules, isTypeScriptBlock) {
     const out = {};
     for (const [ruleID, entry] of Object.entries(rules ?? {})) {
         // ALWAYS_HOSTED rules come back as `hosted/` through replaySkippedRules, and DROPPED_RULES do not run at all.
         // @oxlint/migrate writes react-hooks rules under `react/`, so both IDs are checked.
-        if (withReactHooksID(ruleID).some(id => alwaysHosted.has(id) || DROPPED_RULES[id])) {
+        if (withReactHooksID(ruleID).some(id => ALWAYS_HOSTED.has(id) || DROPPED_RULES[id])) {
             continue;
         }
         if (STAND_INS[ruleID]) {
@@ -354,13 +353,11 @@ function getJsPluginName(jsPlugin) {
  * @param {object} [options]
  * @param {TransformRule} [options.transformRule] called for each preset rule with its ESLint rule ID, before conversion
  * @param {boolean} [options.withNursery] also converts rules in oxlint's nursery category
- * @param {string[]} [options.nativeRules] ALWAYS_HOSTED rule IDs that keep oxlint's own version
  * @returns {Promise<{config: import('oxlint').OxlintConfig, replayedRuleIDs: Map<string, string>, renamedRuleIDs: Map<string, string>}>}
  * the config without the repo's own parts, the rule each replayed ESLint rule runs as, and the new name of each rule
  * `transformRule` renamed
  */
-async function convertPresets(presetBlocks, {transformRule, withNursery = false, nativeRules = []} = {}) {
-    const alwaysHosted = new Set([...ALWAYS_HOSTED].filter(ruleID => !nativeRules.includes(ruleID)));
+async function convertPresets(presetBlocks, {transformRule, withNursery = false} = {}) {
     for (const block of presetBlocks) {
         if (block.files?.some(pattern => typeof pattern !== 'string')) {
             throw new Error('A preset block uses `files` that are not plain globs, which oxlint cannot express');
@@ -376,7 +373,7 @@ async function convertPresets(presetBlocks, {transformRule, withNursery = false,
     const isTypeScriptBlock = files => files.some(file => TYPESCRIPT_GLOB.test(file));
 
     const replayedRuleIDs = new Map(
-        [...skipped, ...alwaysHosted].flatMap((ruleID) => {
+        [...skipped, ...ALWAYS_HOSTED].flatMap((ruleID) => {
             const target = getReplayTarget(ruleID, withNursery);
             return target ? [[ruleID, target]] : [];
         }),
@@ -416,7 +413,7 @@ async function convertPresets(presetBlocks, {transformRule, withNursery = false,
         env: migrated.env,
         globals: migrated.globals,
         settings: {...migrated.settings, ...getImportSettings(blocks)},
-        rules: {...translateRules(migrated.rules, false, alwaysHosted), ...dropUnneededRules(replayed.rules), ...translateRenamed(renamed.rules, false)},
+        rules: {...translateRules(migrated.rules, false), ...dropUnneededRules(replayed.rules), ...translateRenamed(renamed.rules, false)},
         overrides: [
             // jsPlugins are left out here, they are listed once at the root.
             ...(migrated.overrides ?? []).map(({
@@ -428,11 +425,7 @@ async function convertPresets(presetBlocks, {transformRule, withNursery = false,
                 ...(globals ? {globals} : {}),
                 ...(rules
                     ? {
-                        rules: translateRules(
-                            rules,
-                            isTypeScriptBlock(files),
-                            alwaysHosted,
-                        ),
+                        rules: translateRules(rules, isTypeScriptBlock(files)),
                     }
                     : {}),
             })),

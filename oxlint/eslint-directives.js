@@ -138,9 +138,9 @@ function reportPosition(args) {
 
 /**
  * Makes an oxlint JS plugin rule respect `eslint-disable` comments written for the ESLint rule it copies. Without it,
- * `react-hooks/exhaustive-deps` comments would not hide the report of the copy, which oxlint calls `hosted/exhaustive-deps`.
+ * `import/prefer-default-export` comments would not hide the report of the copy, which oxlint calls `hosted/prefer-default-export`.
  * @param {import('eslint').Rule.RuleModule} rule
- * @param {string} eslintRuleId the ID ESLint reports this rule under, like `react-hooks/exhaustive-deps`
+ * @param {string} eslintRuleId the ID ESLint reports this rule under, like `import/prefer-default-export`
  * @returns {import('eslint').Rule.RuleModule}
  */
 function withEslintDirectiveIDs(rule, eslintRuleId) {

@@ -77,10 +77,9 @@ Options:
 - `presets`: this package's exports (`browser`, `react`, `typescript`, `jest`, `scripts`, ...) plus `'prettier'` to turn off formatting rules. `{preset, files}` runs a preset on `files` only:
     - Presets whose blocks target locations or no files (`jest`, `scripts`, `formatting`, ...): `files` replaces the `files` of each block, like `{...block, files}`. For example `{preset: 'jest', files: ['tests/**']}`.
     - Presets for file types (`typescript`, `browser`, `node`: their blocks are for `**/*.ts`, `**/*.js` and the like) and `react` (oxlint has no per-file settings) cannot be limited to files, and the build throws.
-- `ignorePatterns`, `env`, `globals`, `settings`, `jsPlugins`, `overrides`: the repo's own config, added after the presets. In `overrides`, write a rule that runs as `core/` or `hosted/` with that prefix. A rule named as ESLint spells it (like `react-hooks/exhaustive-deps`) fails with the name to use, and any other wrong name fails with oxlint's own error.
+- `ignorePatterns`, `env`, `globals`, `settings`, `jsPlugins`, `overrides`: the repo's own config, added after the presets. In `overrides`, write a rule that runs as `core/` or `hosted/` with that prefix. A rule named as ESLint spells it (like `import/prefer-default-export`) fails with the name to use, and any other wrong name fails with oxlint's own error.
 - `plugins: {hosted, rulesdir}`: a repo's own plugin file in place of ours, to add rules or wrap one. Build it from the `rules` of `eslint-config-expensify/oxlint/plugins/hosted` or `.../rulesdir` and `hostRule()` from `eslint-config-expensify/oxlint/utils`.
 - `transformRule(ruleID, entry)`: rename (`[newID, entry]`) or drop (`null`) a preset rule before it is converted.
-- `nativeRules`: rules from `alwaysHostedRuleIDs` (like `react-hooks/exhaustive-deps`) to run with oxlint's own version instead of ESLint's.
 - `withNursery`: also use oxlint's experimental (nursery) rules where it has them. `import/export` and `import/named` always use oxlint's version.
 
 An override replaces a rule's whole setting, so a bare severity like `'no-console': 'warn'` drops the preset's options. To extend them, start from `await getPresetRuleEntry(preset, ruleID)`, which returns a copy of the preset's setting as `[severity, ...options]`, merged over its blocks like ESLint, except that settings that turn the rule off are skipped. It ignores which files a block is for, so give the override the files the setting belongs to:
@@ -97,7 +96,7 @@ export default await buildOxlintConfig({
 });
 ```
 
-`toEslintRuleID()` turns oxlint's name for a finding, like `hosted(exhaustive-deps)`, back into the ESLint rule ID, so baselines keep using ESLint IDs. `eslint-disable` comments with ESLint IDs work for `core/` and `hosted/` rules too.
+`toEslintRuleID()` turns oxlint's name for a finding, like `hosted(prefer-default-export)`, back into the ESLint rule ID, so baselines keep using ESLint IDs. `eslint-disable` comments with ESLint IDs work for `core/` and `hosted/` rules too.
 
 Unused `eslint-disable` comments are not reported, although the presets ask for it (`reportUnusedDisableDirectives`). The check would flag comments that hide a `core/` or `hosted/` finding, because `oxlint/eslint-directives.js` removes it first. It can be enabled once repos use oxlint-style comments and that file is removed.
 
