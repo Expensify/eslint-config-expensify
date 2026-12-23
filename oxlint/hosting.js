@@ -1,12 +1,13 @@
 /* eslint-disable es/no-optional-chaining, es/no-nullish-coalescing-operators, rulesdir/prefer-underscore-method -- Node-only tooling, so modern syntax and native array methods are fine */
 /**
  * Loads rules of the ESLint plugins in HOSTED_PLUGIN_PACKAGES so oxlint can run them as JS plugin rules (`hostRule`), plus the
- * small helpers around that, like `definePlugin` and `splitRuleID`. Nothing loads until a rule is asked for.
+ * small helpers around that, like `definePlugin` and `splitRuleID`. ESLint plugins load only when a rule needs them.
  */
 import {createRequire} from 'node:module';
 import path from 'node:path';
 
 import {withEslintDirectiveIDs} from './eslint-directives.js';
+import {createNamingConventionRule, RULE_ID as NAMING_CONVENTION_ID} from './naming-convention.js';
 import {HOSTED_PLUGIN_PACKAGES, STUBBED_PARSER_SERVICES} from './tables.js';
 
 const require = createRequire(import.meta.url);
@@ -107,6 +108,19 @@ function withStubbedParserServices(rule) {
     };
 }
 
+const namingConvention = createNamingConventionRule((context) => {
+    const {prefix, name} = splitRuleID(NAMING_CONVENTION_ID);
+    return withStubbedParserServices(getPluginRules(prefix)[name]).create(context);
+});
+
+function getHostedRule(ruleID) {
+    if (ruleID === NAMING_CONVENTION_ID) {
+        return namingConvention;
+    }
+    const {prefix, name} = splitRuleID(ruleID);
+    return getPluginRules(prefix)[name];
+}
+
 /**
  * Loads one ESLint plugin rule as a hosted rule, so `eslint-disable` comments with its ESLint ID apply to it. A repo that wraps
  * or adds hosted rules builds its own `hosted` plugin from this.
@@ -117,13 +131,14 @@ function withStubbedParserServices(rule) {
  */
 function hostRule(ruleID, pluginRules) {
     const {prefix, name} = splitRuleID(ruleID);
-    const rule = (pluginRules ?? getPluginRules(prefix))[name];
+    const rule = pluginRules ? pluginRules[name] : getHostedRule(ruleID);
     if (!rule) {
         throw new Error(`The "${prefix}" plugin has no rule named "${name}".`);
     }
-    return withEslintDirectiveIDs(STUBBED_PARSER_SERVICES.has(ruleID) ? withStubbedParserServices(rule) : rule, ruleID);
+    const needsStub = rule !== namingConvention && STUBBED_PARSER_SERVICES.has(ruleID);
+    return withEslintDirectiveIDs(needsStub ? withStubbedParserServices(rule) : rule, ruleID);
 }
 
 export {
-    definePlugin, getPluginRules, hostRule, resolvePackage, splitRuleID, toOxlintReactHooksID, withReactHooksID,
+    definePlugin, getHostedRule, getPluginRules, hostRule, resolvePackage, splitRuleID, toOxlintReactHooksID, withReactHooksID,
 };
