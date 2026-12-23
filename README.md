@@ -99,6 +99,8 @@ export default await buildOxlintConfig({
 
 `toEslintRuleID()` turns oxlint's name for a finding, like `hosted(exhaustive-deps)`, back into the ESLint rule ID, so baselines keep using ESLint IDs. `eslint-disable` comments with ESLint IDs work for `core/` and `hosted/` rules too.
 
+`hosted/naming-convention` runs the TypeScript preset's syntax-only checks using Oxlint's AST and `tsrs`'s identifier scanner. The documented `objectLiteralProperty` override above also uses this implementation. Other options fall back to the existing hosted `typescript-eslint` rule and its parser-service limitations.
+
 Unused `eslint-disable` comments are not reported, although the presets ask for it (`reportUnusedDisableDirectives`). The check would flag comments that hide a `core/` or `hosted/` finding, because `oxlint/eslint-directives.js` removes it first. It can be enabled once repos use oxlint-style comments and that file is removed.
 
 ### Changing rules

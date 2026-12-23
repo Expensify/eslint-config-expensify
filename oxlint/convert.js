@@ -8,7 +8,7 @@ import migrate from '@oxlint/migrate';
 import {builtinRules} from 'eslint/use-at-your-own-risk';
 
 import {
-    getPluginRules, resolvePackage, splitRuleID, withReactHooksID,
+    getHostedRule, resolvePackage, splitRuleID, withReactHooksID,
 } from './hosting.js';
 import {
     REPLAYED_RULE_NAME, getSeverity, isOff, ruleMapsOf, toEntryArray,
@@ -244,7 +244,7 @@ function getReplayTarget(ruleID, withNursery) {
     if (!prefix && builtinRules.has(name)) {
         return `core/${name}`;
     }
-    const rule = HOSTED_PLUGIN_PACKAGES[prefix] ? getPluginRules(prefix)[name] : undefined;
+    const rule = HOSTED_PLUGIN_PACKAGES[prefix] ? getHostedRule(ruleID) : undefined;
     if (rule && (!rule.meta?.docs?.requiresTypeChecking || STUBBED_PARSER_SERVICES.has(ruleID))) {
         return `hosted/${name}`;
     }
